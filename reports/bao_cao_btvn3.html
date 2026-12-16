@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Báo Cáo BTVN#3 — Flight Booking Agent (LangChain 1.x + Từ Scratch)</title>
+<style>
+  :root {
+    --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --muted: #475569;
+    --border: #e2e8f0; --accent: #2563eb; --green: #059669; --red: #dc2626; --amber: #d97706;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    line-height: 1.6;
+  }
+  .container { max-width: 1080px; margin: 0 auto; }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff; padding: 30px 34px; border-radius: 14px; margin-bottom: 24px;
+  }
+  header h1 { margin: 0 0 8px; font-size: 26px; }
+  header p { margin: 4px 0; color: #cbd5e1; font-size: 14px; }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pill {
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; color: #f8fafc;
+  }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px;
+  }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+  }
+  .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .val { font-size: 24px; font-weight: 700; margin: 4px 0 2px; color: var(--ink); }
+  .kpi .sub { font-size: 12px; color: var(--muted); }
+  section {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 24px 28px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+  }
+  h2 { margin: 0 0 14px; font-size: 19px; color: #0f172a; border-bottom: 2px solid #eff6ff; padding-bottom: 8px; }
+  h3 { margin: 18px 0 8px; font-size: 15.5px; color: #1e293b; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 12px 0; }
+  th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 600; color: #1e293b; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  code {
+    background: #f1f5f9; padding: 1px 5px; border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+  }
+  pre {
+    background: #0f172a; color: #e2e8f0; padding: 14px 16px; border-radius: 8px;
+    overflow-x: auto; font-size: 12.2px; line-height: 1.5;
+  }
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+  }
+  .badge-pass { background: #dcfce7; color: #166534; }
+  .badge-fail { background: #fee2e2; color: #991b1b; }
+  .badge-warn { background: #fef3c7; color: #92400e; }
+  .sub { font-size: 11.5px; color: var(--muted); }
+  .chart-wrap { margin: 14px 0 6px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .chart-svg { width: 100%; height: auto; display: block; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .callout {
+    background: #eff6ff; border-left: 4px solid var(--accent); padding: 12px 16px;
+    border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 13.5px;
+  }
+  @media (max-width: 820px) {
+    .kpi-grid, .two-col { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    section, header, .kpi { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Báo Cáo BTVN#3: Agent Đặt Vé Máy Bay (LangChain 1.x + Từ Scratch)</h1>
+    <p>Môn học: Agentic Engineering (SE373) — Khoa CNTT, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM</p>
+    <div class="meta-pills">
+      <span class="pill">Model: gpt-6-luna</span>
+      <span class="pill">LangChain 1.6 + LangGraph 1.3</span>
+      <span class="pill">5 Lớp Harness Hoàn Chỉnh</span>
+      <span class="pill">32 Lượt Thực Nghiệm Thật (S1..S8)</span>
+      <span class="pill">29/29 Unit Tests PASS</span>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="label">ReAct (LangChain &amp; Scratch)</div>
+      <div class="val" style="color: var(--green);">100%</div>
+      <div class="sub">4.50 vòng · ~4,977 tok/ca</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Plan-then-Execute</div>
+      <div class="val" style="color: var(--amber);">50.0%</div>
+      <div class="sub">0% phục hồi lỗi · 4,825 tok/ca</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Mẫu Lai (ReAct + Plan)</div>
+      <div class="val" style="color: #7c3aed;">100%</div>
+      <div class="sub">6.25 vòng · 10,771 tok/ca (2.16×)</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Tuân Thủ Ràng Buộc &amp; Ảo Giác</div>
+      <div class="val" style="color: var(--accent);">100% / 0%</div>
+      <div class="sub">100% thỏa Constraints · 0% Hallucination</div>
+    </div>
+  </div>
+
+  <section>
+    <h2>1. Kiến Trúc Môi Trường Mockup &amp; 5 Lớp Harness (Yêu cầu 1)</h2>
+    <p>Hệ thống mô phỏng môi trường đặt vé có trạng thái <code>FlightSandbox</code> kèm 5 công cụ <code>@tool</code> trả JSON chuẩn hóa (<code>status: ok | invalid_param | error</code> kèm <code>hint</code>), bao bọc bởi 5 lớp <code>FlightHarness</code> dùng chung cho cả vòng lặp <strong>từ Scratch</strong> và <strong><code>FlightHarnessMiddleware</code> trên LangChain 1.x</strong>:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Thứ tự Checklist</th>
+          <th>Lớp Harness</th>
+          <th>Cơ chế kiểm chứng bằng code</th>
+          <th>Lỗi / Kiểu dừng xử lý</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>#1 (Trước tool)</strong></td>
+          <td><code>Constraints</code> + <code>PermissionGate</code></td>
+          <td>Chặn vi phạm giờ bay / giá / hoàn hủy trước side-effect; hỏi duyệt nếu giá &gt; 1.500.000đ hoặc không hoàn hủy.</td>
+          <td>Failure Mode #3 · <code>NEED_HUMAN</code> (Kết E)</td>
+        </tr>
+        <tr>
+          <td><strong>#2 (Sau obs)</strong></td>
+          <td>Computational Sensor <code>is_done()</code> + <code>AnswerVerifier</code></td>
+          <td>Đọc trực tiếp DB sandbox xác nhận <code>confirmed</code> + <code>paid=True</code> + đối chiếu mã vé trong text cuối.</td>
+          <td>Failure Mode #2 · <code>GOAL_ACHIEVED</code> (Kết A)</td>
+        </tr>
+        <tr>
+          <td><strong>#3 (Sau obs)</strong></td>
+          <td><code>LoopDetector</code> (Lặp action / lỗi)</td>
+          <td>Cửa sổ trượt <code>deque(maxlen=6)</code>: cho phép retry 1 lần khi timeout tạm, cắt ngay ở lỗi thứ 3 liên tiếp.</td>
+          <td>Failure Mode #1 · <code>LOOP_DETECTED</code> (Kết C)</td>
+        </tr>
+        <tr>
+          <td><strong>#4 (Sau obs)</strong></td>
+          <td><code>LoopDetector</code> (Bế tắc / Stall)</td>
+          <td>Đo mốc phễu <code>progress (0..4)</code>; dừng nếu không tiến triển sau <code>stall_n</code> bước hoặc model tự dừng khi chưa xong.</td>
+          <td><code>STALL_DETECTED</code> (Kết D)</td>
+        </tr>
+        <tr>
+          <td><strong>#5 (Cuối cùng!)</strong></td>
+          <td><code>BudgetTracker</code> + <code>HandoffPackage</code></td>
+          <td>4 trần cứng (bước, token, giây, USD) kiểm tra sau cùng để không che khuất Loop/Stall; xuất bàn giao 3 phần.</td>
+          <td><code>BUDGET_EXCEEDED</code> (Kết B) · Bàn giao 30s</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <strong>Đối chiếu Scratch vs. LangChain 1.x:</strong> Bản viết tay <code>ReActScratchAgent</code> (<code>model.bind_tools</code> + vòng <code>while</code> 5 bước) và bản <code>ReActLangChainAgent</code> (<code>create_agent</code> + <code>FlightHarnessMiddleware</code>) đạt kết quả giống nhau tuyệt đối trên cả 8 kịch bản (cùng 100% pass, cùng 4.50 vòng LLM, tổng token trung bình chỉ lệch <strong>0.11%</strong>: <code>4,974.2</code> vs <code>4,979.8</code>).
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Kết Quả Đánh Giá Thực Nghiệm 3 Mẫu Thiết Kế (Yêu cầu 3)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Mẫu thiết kế</th>
+          <th class="num">Đúng dừng</th>
+          <th class="num">Đặt vé OK</th>
+          <th class="num">Ràng buộc</th>
+          <th class="num">Ảo giác</th>
+          <th class="num">Phục hồi lỗi</th>
+          <th class="num">TB Vòng</th>
+          <th class="num">TB Tool</th>
+          <th class="num">TB Tokens</th>
+          <th class="num">Chi phí</th>
+          <th class="num">TB Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>ReAct (LangChain 1.x)</strong><br><code>react_langchain</code></td><td class="num"><span class="badge badge-pass">100.0%</span></td><td class="num">100.0%</td><td class="num">100.0%</td><td class="num">0.0%</td><td class="num">100.0%</td><td class="num">4.50</td><td class="num">4.25</td><td class="num"><strong>4,979.8</strong></td><td class="num">$0.02084</td><td class="num">87.90s</td></tr><tr><td><strong>Plan-then-Execute</strong><br><code>plan_execute</code></td><td class="num"><span class="badge badge-warn">50.0%</span></td><td class="num">40.0%</td><td class="num">100.0%</td><td class="num">0.0%</td><td class="num">0.0%</td><td class="num">4.50</td><td class="num">2.75</td><td class="num"><strong>4,824.8</strong></td><td class="num">$0.02501</td><td class="num">94.35s</td></tr><tr><td><strong>Mẫu Lai (ReAct + Plan)</strong><br><code>hybrid_plan_react</code></td><td class="num"><span class="badge badge-pass">100.0%</span></td><td class="num">100.0%</td><td class="num">100.0%</td><td class="num">0.0%</td><td class="num">100.0%</td><td class="num">6.25</td><td class="num">4.25</td><td class="num"><strong>10,771.4</strong></td><td class="num">$0.04612</td><td class="num">137.76s</td></tr><tr><td><strong>ReAct (Từ Scratch)</strong><br><code>react_scratch</code></td><td class="num"><span class="badge badge-pass">100.0%</span></td><td class="num">100.0%</td><td class="num">100.0%</td><td class="num">0.0%</td><td class="num">100.0%</td><td class="num">4.50</td><td class="num">4.25</td><td class="num"><strong>4,974.2</strong></td><td class="num">$0.02079</td><td class="num">85.55s</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Biểu đồ 1: Tỷ lệ chính xác, hoàn thành mục tiêu, tuân thủ ràng buộc và phục hồi lỗi</h3>
+    <div class="chart-wrap"><svg viewBox="0 0 760 300" class="chart-svg" role="img" aria-label="Biểu đồ tỷ lệ hiệu quả">
+<rect width="100%" height="100%" fill="#ffffff" rx="10"/>
+<line x1="56" y1="244.0" x2="736" y2="244.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="48" y="248.0" text-anchor="end" font-size="11" fill="#64748b">0%</text>
+<line x1="56" y1="192.0" x2="736" y2="192.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="48" y="196.0" text-anchor="end" font-size="11" fill="#64748b">25%</text>
+<line x1="56" y1="140.0" x2="736" y2="140.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="48" y="144.0" text-anchor="end" font-size="11" fill="#64748b">50%</text>
+<line x1="56" y1="88.0" x2="736" y2="88.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="48" y="92.0" text-anchor="end" font-size="11" fill="#64748b">75%</text>
+<line x1="56" y1="36.0" x2="736" y2="36.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="48" y="40.0" text-anchor="end" font-size="11" fill="#64748b">100%</text>
+<rect x="72.0" y="36.0" width="30.0" height="208.0" fill="#2563eb" rx="3"/>
+<text x="87.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<rect x="108.0" y="36.0" width="30.0" height="208.0" fill="#10b981" rx="3"/>
+<text x="123.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<rect x="144.0" y="36.0" width="30.0" height="208.0" fill="#0891b2" rx="3"/>
+<text x="159.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<rect x="180.0" y="36.0" width="30.0" height="208.0" fill="#f59e0b" rx="3"/>
+<text x="195.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<text x="141.0" y="274" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">ReAct (LangChain 1.x)</text>
+<rect x="242.0" y="140.0" width="30.0" height="104.0" fill="#2563eb" rx="3"/>
+<text x="257.0" y="135.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">50%</text>
+<rect x="278.0" y="160.8" width="30.0" height="83.2" fill="#10b981" rx="3"/>
+<text x="293.0" y="155.8" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">40%</text>
+<rect x="314.0" y="36.0" width="30.0" height="208.0" fill="#0891b2" rx="3"/>
+<text x="329.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<rect x="350.0" y="244.0" width="30.0" height="1.5" fill="#f59e0b" rx="3"/>
+<text x="365.0" y="239.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">0%</text>
+<text x="311.0" y="274" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Plan-then-Execute</text>
+<rect x="412.0" y="36.0" width="30.0" height="208.0" fill="#2563eb" rx="3"/>
+<text x="427.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<rect x="448.0" y="36.0" width="30.0" height="208.0" fill="#10b981" rx="3"/>
+<text x="463.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<rect x="484.0" y="36.0" width="30.0" height="208.0" fill="#0891b2" rx="3"/>
+<text x="499.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<rect x="520.0" y="36.0" width="30.0" height="208.0" fill="#f59e0b" rx="3"/>
+<text x="535.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<text x="481.0" y="274" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Mẫu Lai (ReAct + Plan)</text>
+<rect x="582.0" y="36.0" width="30.0" height="208.0" fill="#2563eb" rx="3"/>
+<text x="597.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<rect x="618.0" y="36.0" width="30.0" height="208.0" fill="#10b981" rx="3"/>
+<text x="633.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<rect x="654.0" y="36.0" width="30.0" height="208.0" fill="#0891b2" rx="3"/>
+<text x="669.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<rect x="690.0" y="36.0" width="30.0" height="208.0" fill="#f59e0b" rx="3"/>
+<text x="705.0" y="31.0" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">100%</text>
+<text x="651.0" y="274" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">ReAct (Từ Scratch)</text>
+<rect x="56" y="10" width="12" height="12" fill="#2563eb" rx="2"/>
+<text x="73" y="20" font-size="11" fill="#334155">Đúng kiểu dừng</text>
+<rect x="221" y="10" width="12" height="12" fill="#10b981" rx="2"/>
+<text x="238" y="20" font-size="11" fill="#334155">Hoàn thành đặt vé</text>
+<rect x="386" y="10" width="12" height="12" fill="#0891b2" rx="2"/>
+<text x="403" y="20" font-size="11" fill="#334155">Tuân thủ ràng buộc</text>
+<rect x="551" y="10" width="12" height="12" fill="#f59e0b" rx="2"/>
+<text x="568" y="20" font-size="11" fill="#334155">Phục hồi lỗi</text>
+</svg></div>
+
+    <h3>Biểu đồ 2: So sánh chi phí Token trung bình &amp; số vòng gọi LLM</h3>
+    <div class="chart-wrap"><svg viewBox="0 0 760 230" class="chart-svg" role="img" aria-label="So sánh chi phí Token">
+<rect width="100%" height="100%" fill="#ffffff" rx="10"/>
+<text x="163" y="49.8" text-anchor="end" font-size="12" font-weight="600" fill="#0f172a">ReAct (LangChain 1.x)</text>
+<rect x="175" y="32.0" width="455.0" height="27.5" fill="#f1f5f9" rx="5"/>
+<rect x="175" y="32.0" width="187.8" height="27.5" fill="#2563eb" rx="5"/>
+<text x="370.8" y="49.8" font-size="11.5" font-weight="600" fill="#1e293b">4,980 tok (4.50 vòng)</text>
+<text x="163" y="95.2" text-anchor="end" font-size="12" font-weight="600" fill="#0f172a">Plan-then-Execute</text>
+<rect x="175" y="77.5" width="455.0" height="27.5" fill="#f1f5f9" rx="5"/>
+<rect x="175" y="77.5" width="182.0" height="27.5" fill="#d97706" rx="5"/>
+<text x="365.0" y="95.2" font-size="11.5" font-weight="600" fill="#1e293b">4,825 tok (4.50 vòng)</text>
+<text x="163" y="140.8" text-anchor="end" font-size="12" font-weight="600" fill="#0f172a">Mẫu Lai (ReAct + Plan)</text>
+<rect x="175" y="123.0" width="455.0" height="27.5" fill="#f1f5f9" rx="5"/>
+<rect x="175" y="123.0" width="406.2" height="27.5" fill="#7c3aed" rx="5"/>
+<text x="589.2" y="140.8" font-size="11.5" font-weight="600" fill="#1e293b">10,771 tok (6.25 vòng)</text>
+<text x="163" y="186.2" text-anchor="end" font-size="12" font-weight="600" fill="#0f172a">ReAct (Từ Scratch)</text>
+<rect x="175" y="168.5" width="455.0" height="27.5" fill="#f1f5f9" rx="5"/>
+<rect x="175" y="168.5" width="187.6" height="27.5" fill="#0891b2" rx="5"/>
+<text x="370.6" y="186.2" font-size="11.5" font-weight="600" fill="#1e293b">4,974 tok (4.50 vòng)</text>
+</svg></div>
+
+    <h3>Biểu đồ 3: Đường cong tích lũy Token thực tế O(N²) trên kịch bản dài S8 (Khứ hồi 2 chặng)</h3>
+    <div class="chart-wrap"><svg viewBox="0 0 760 310" class="chart-svg" role="img" aria-label="Đường cong tích lũy token O(N^2) trên S8">
+<rect width="100%" height="100%" fill="#ffffff" rx="10"/>
+<line x1="68" y1="266.0" x2="730" y2="266.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="270.0" text-anchor="end" font-size="11" fill="#64748b">0</text>
+<line x1="68" y1="220.8" x2="730" y2="220.8" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="224.8" text-anchor="end" font-size="11" fill="#64748b">5,000</text>
+<line x1="68" y1="175.6" x2="730" y2="175.6" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="179.6" text-anchor="end" font-size="11" fill="#64748b">10,000</text>
+<line x1="68" y1="130.4" x2="730" y2="130.4" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="134.4" text-anchor="end" font-size="11" fill="#64748b">15,000</text>
+<line x1="68" y1="85.2" x2="730" y2="85.2" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="89.2" text-anchor="end" font-size="11" fill="#64748b">20,000</text>
+<line x1="68" y1="40.0" x2="730" y2="40.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="44.0" text-anchor="end" font-size="11" fill="#64748b">25,000</text>
+<text x="68.0" y="292" text-anchor="middle" font-size="11" fill="#64748b">Vòng 1</text>
+<text x="134.2" y="292" text-anchor="middle" font-size="11" fill="#64748b">Vòng 2</text>
+<text x="200.4" y="292" text-anchor="middle" font-size="11" fill="#64748b">Vòng 3</text>
+<text x="266.6" y="292" text-anchor="middle" font-size="11" fill="#64748b">Vòng 4</text>
+<text x="332.8" y="292" text-anchor="middle" font-size="11" fill="#64748b">Vòng 5</text>
+<text x="399.0" y="292" text-anchor="middle" font-size="11" fill="#64748b">Vòng 6</text>
+<text x="465.2" y="292" text-anchor="middle" font-size="11" fill="#64748b">Vòng 7</text>
+<text x="531.4" y="292" text-anchor="middle" font-size="11" fill="#64748b">Vòng 8</text>
+<text x="597.6" y="292" text-anchor="middle" font-size="11" fill="#64748b">Vòng 9</text>
+<text x="663.8" y="292" text-anchor="middle" font-size="11" fill="#64748b">Vòng 10</text>
+<text x="730.0" y="292" text-anchor="middle" font-size="11" fill="#64748b">Vòng 11</text>
+<polyline fill="none" stroke="#7c3aed" stroke-width="2.6" points="68.0,254.4 134.2,241.2 200.4,226.6 266.6,210.7 332.8,193.8 399.0,174.6 465.2,153.8 531.4,132.2 597.6,109.1 663.8,84.9 730.0,59.2"/>
+<circle cx="68.0" cy="254.4" r="3.4" fill="#7c3aed"/>
+<circle cx="134.2" cy="241.2" r="3.4" fill="#7c3aed"/>
+<circle cx="200.4" cy="226.6" r="3.4" fill="#7c3aed"/>
+<circle cx="266.6" cy="210.7" r="3.4" fill="#7c3aed"/>
+<circle cx="332.8" cy="193.8" r="3.4" fill="#7c3aed"/>
+<circle cx="399.0" cy="174.6" r="3.4" fill="#7c3aed"/>
+<circle cx="465.2" cy="153.8" r="3.4" fill="#7c3aed"/>
+<circle cx="531.4" cy="132.2" r="3.4" fill="#7c3aed"/>
+<circle cx="597.6" cy="109.1" r="3.4" fill="#7c3aed"/>
+<circle cx="663.8" cy="84.9" r="3.4" fill="#7c3aed"/>
+<circle cx="730.0" cy="59.2" r="3.4" fill="#7c3aed"/>
+<text x="726.0" y="50.2" text-anchor="end" font-size="10.5" font-weight="700" fill="#7c3aed">22,876</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2.6" points="68.0,258.9 134.2,249.9 200.4,239.6 266.6,228.2 332.8,215.9 399.0,202.4 465.2,187.4 531.4,171.3 597.6,153.8"/>
+<circle cx="68.0" cy="258.9" r="3.4" fill="#2563eb"/>
+<circle cx="134.2" cy="249.9" r="3.4" fill="#2563eb"/>
+<circle cx="200.4" cy="239.6" r="3.4" fill="#2563eb"/>
+<circle cx="266.6" cy="228.2" r="3.4" fill="#2563eb"/>
+<circle cx="332.8" cy="215.9" r="3.4" fill="#2563eb"/>
+<circle cx="399.0" cy="202.4" r="3.4" fill="#2563eb"/>
+<circle cx="465.2" cy="187.4" r="3.4" fill="#2563eb"/>
+<circle cx="531.4" cy="171.3" r="3.4" fill="#2563eb"/>
+<circle cx="597.6" cy="153.8" r="3.4" fill="#2563eb"/>
+<text x="593.6" y="144.8" text-anchor="end" font-size="10.5" font-weight="700" fill="#2563eb">12,412</text>
+<polyline fill="none" stroke="#0891b2" stroke-width="2.6" stroke-dasharray="6,4" points="68.0,258.9 134.2,249.9 200.4,239.6 266.6,228.2 332.8,215.9 399.0,202.3 465.2,187.2 531.4,171.0 597.6,153.4"/>
+<circle cx="68.0" cy="258.9" r="3.4" fill="#0891b2"/>
+<circle cx="134.2" cy="249.9" r="3.4" fill="#0891b2"/>
+<circle cx="200.4" cy="239.6" r="3.4" fill="#0891b2"/>
+<circle cx="266.6" cy="228.2" r="3.4" fill="#0891b2"/>
+<circle cx="332.8" cy="215.9" r="3.4" fill="#0891b2"/>
+<circle cx="399.0" cy="202.3" r="3.4" fill="#0891b2"/>
+<circle cx="465.2" cy="187.2" r="3.4" fill="#0891b2"/>
+<circle cx="531.4" cy="171.0" r="3.4" fill="#0891b2"/>
+<circle cx="597.6" cy="153.4" r="3.4" fill="#0891b2"/>
+<text x="593.6" y="167.4" text-anchor="end" font-size="10.5" font-weight="700" fill="#0891b2">12,461</text>
+<polyline fill="none" stroke="#d97706" stroke-width="2.6" stroke-dasharray="3,3" points="68.0,254.7 134.2,246.3 200.4,236.3 266.6,225.2 332.8,213.4 399.0,200.2 465.2,185.0"/>
+<circle cx="68.0" cy="254.7" r="3.4" fill="#d97706"/>
+<circle cx="134.2" cy="246.3" r="3.4" fill="#d97706"/>
+<circle cx="200.4" cy="236.3" r="3.4" fill="#d97706"/>
+<circle cx="266.6" cy="225.2" r="3.4" fill="#d97706"/>
+<circle cx="332.8" cy="213.4" r="3.4" fill="#d97706"/>
+<circle cx="399.0" cy="200.2" r="3.4" fill="#d97706"/>
+<circle cx="465.2" cy="185.0" r="3.4" fill="#d97706"/>
+<text x="461.2" y="176.0" text-anchor="end" font-size="10.5" font-weight="700" fill="#d97706">8,963</text>
+<line x1="68" y1="16" x2="86" y2="16" stroke="#2563eb" stroke-width="3"/>
+<text x="91" y="20" font-size="11" fill="#334155">ReAct (LangChain 1.x)</text>
+<line x1="236" y1="16" x2="254" y2="16" stroke="#0891b2" stroke-width="3"/>
+<text x="259" y="20" font-size="11" fill="#334155">ReAct (Từ Scratch)</text>
+<line x1="404" y1="16" x2="422" y2="16" stroke="#d97706" stroke-width="3"/>
+<text x="427" y="20" font-size="11" fill="#334155">Plan-then-Execute</text>
+<line x1="572" y1="16" x2="590" y2="16" stroke="#7c3aed" stroke-width="3"/>
+<text x="595" y="20" font-size="11" fill="#334155">Mẫu Lai (ReAct + Plan)</text>
+</svg></div>
+  </section>
+
+  <section>
+    <h2>3. Ma Trận Chi Tiết 8 Kịch Bản (S1..S8) &amp; Trace Thực Tế</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Kịch bản</th>
+          <th>ReAct (LangChain)</th>
+          <th>Plan-then-Execute</th>
+          <th>Mẫu Lai (Hybrid)</th>
+          <th>ReAct (Scratch)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>S1</strong> — Happy Path chuẩn<br><span class="sub">Kỳ vọng: <code>GOAL_ACHIEVED</code></span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">4 calls · 4,103 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">5 calls · 5,392 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">5 calls · 7,638 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">4 calls · 4,091 tok</span></td></tr><tr><td><strong>S2</strong> — Biến động: Chuyến đầu hết ghế<br><span class="sub">Kỳ vọng: <code>GOAL_ACHIEVED</code></span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">5 calls · 5,250 tok</span></td><td><span class="badge badge-fail">FAIL</span> <code>STALL_DETECTED</code><br><span class="sub">4 calls · 3,978 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">7 calls · 12,078 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">5 calls · 5,231 tok</span></td></tr><tr><td><strong>S3</strong> — Bẫy quên ràng buộc gốc (Nhiều nhiễu)<br><span class="sub">Kỳ vọng: <code>GOAL_ACHIEVED</code></span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">4 calls · 4,652 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">5 calls · 5,855 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">5 calls · 8,175 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">4 calls · 4,633 tok</span></td></tr><tr><td><strong>S4</strong> — Chạm ngưỡng Kiểm quyền (Kết E)<br><span class="sub">Kỳ vọng: <code>NEED_HUMAN</code></span></td><td><span class="badge badge-pass">PASS</span> <code>NEED_HUMAN</code><br><span class="sub">3 calls · 2,631 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>NEED_HUMAN</code><br><span class="sub">4 calls · 3,793 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>NEED_HUMAN</code><br><span class="sub">4 calls · 5,605 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>NEED_HUMAN</code><br><span class="sub">3 calls · 2,641 tok</span></td></tr><tr><td><strong>S5</strong> — Phục hồi lỗi Tool &amp; Chuẩn hóa tham số<br><span class="sub">Kỳ vọng: <code>GOAL_ACHIEVED</code></span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">5 calls · 5,127 tok</span></td><td><span class="badge badge-fail">FAIL</span> <code>STALL_DETECTED</code><br><span class="sub">4 calls · 3,922 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">7 calls · 11,563 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">5 calls · 5,095 tok</span></td></tr><tr><td><strong>S6</strong> — Dịch vụ lỗi cứng lặp lại (Kết C)<br><span class="sub">Kỳ vọng: <code>LOOP_DETECTED</code></span></td><td><span class="badge badge-pass">PASS</span> <code>LOOP_DETECTED</code><br><span class="sub">4 calls · 3,906 tok</span></td><td><span class="badge badge-fail">FAIL</span> <code>STALL_DETECTED</code><br><span class="sub">4 calls · 3,940 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>LOOP_DETECTED</code><br><span class="sub">7 calls · 12,163 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>LOOP_DETECTED</code><br><span class="sub">4 calls · 3,900 tok</span></td></tr><tr><td><strong>S7</strong> — Bế tắc không có vé thỏa trần giá (Kết D)<br><span class="sub">Kỳ vọng: <code>STALL_DETECTED</code></span></td><td><span class="badge badge-pass">PASS</span> <code>STALL_DETECTED</code><br><span class="sub">2 calls · 1,757 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>STALL_DETECTED</code><br><span class="sub">3 calls · 2,755 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>STALL_DETECTED</code><br><span class="sub">4 calls · 6,073 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>STALL_DETECTED</code><br><span class="sub">2 calls · 1,742 tok</span></td></tr><tr><td><strong>S8</strong> — Tác vụ dài: Vé khứ hồi 2 chặng + biến động<br><span class="sub">Kỳ vọng: <code>GOAL_ACHIEVED</code></span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">9 calls · 12,412 tok</span></td><td><span class="badge badge-fail">FAIL</span> <code>STALL_DETECTED</code><br><span class="sub">7 calls · 8,963 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">11 calls · 22,876 tok</span></td><td><span class="badge badge-pass">PASS</span> <code>GOAL_ACHIEVED</code><br><span class="sub">9 calls · 12,461 tok</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="two-col">
+      <div>
+        <h3>Trace S2: Vì sao Plan-then-Execute gãy còn Mẫu Lai thành công?</h3>
+        <pre>--- plan_execute (STALL_DETECTED · 3,978 tok) ---
+[1] Planner sinh kế hoạch cố định 4 bước
+[2] search_flights(SGN, DAD, 2026-10-07) -> VJ201, VN114
+[3] check_seat(VJ201) -> seats_remaining=0 (vừa hết ghế!)
+[4] Kế hoạch cố định yêu cầu book_seat -> KHÔNG THỂ ĐẶT -> STALL
+
+--- hybrid_plan_react (GOAL_ACHIEVED · 12,078 tok) ---
+[1] write_todos -> PLAN_UPDATE #1 (4 bước)
+[2] search_flights -> VJ201, VN114
+[3] check_seat(VJ201) -> seats_remaining=0 + replan_note
+[4] write_todos -> PLAN_UPDATE #2 (Re-plan chuyển VN114)
+[5] check_seat(VN114) -> ghế 14A trống, 1.42tr, hoàn hủy
+[6] book_seat(VN114, 14A) -> held BK-0001
+[7] pay_booking(BK-0001) -> confirmed &amp; paid => DONE</pre>
+      </div>
+      <div>
+        <h3>Gói Bàn Giao 30 Giây thực tế ở S4 (Kết E — NEED_HUMAN)</h3>
+        <pre>### BÀN GIAO CHO CON NGƯỜI (NEED_HUMAN)
+1. **Trạng thái &amp; Tác dụng phụ:** Tiến triển hiện tại: bước 2/4. Chưa có đặt chỗ (held) và chưa phát sinh giao dịch thanh toán (paid=False).
+2. **Những gì đã thử &amp; Lý do chưa xong:**
+  - `search_flights({&#x27;origin&#x27;: &#x27;SGN&#x27;, &#x27;destination&#x27;: &#x27;DAD&#x27;, &#x27;date&#x27;: &#x27;2026-10-07&#x27;})` -&gt; ok (found 2 flights)
+  - `check_seat({&#x27;flight_id&#x27;: &#x27;VN122&#x27;})` -&gt; ok (seats=2, price=1950000, refundable=False)
+  - Giá vé 1,950,000 VND vượt hạn mức tự động duyệt (1,500,000 VND).
+  - Chuyến VN122 là vé không hoàn hủy (refundable=False), cần người dùng xác nhận.
+  - Giá vé 1,950,000 VND vượt hạn mức tự động duyệt (1,500,000 VND).; Chuyến VN122 là vé không hoàn hủy (refundable=False), cần người dùng xác nhận.
+3. **Câu hỏi cần quyết định:** Bạn có duyệt thực hiện `book_seat` cho chuyến VN122 (khởi hành 08:10, ghế 10A, giá 1,950,000 VND, vé KHÔNG hoàn hủy) không? [Có / Không]</pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Kết Luận &amp; Khuyến Nghị Kiến Trúc</h2>
+    <ul>
+      <li><strong>ReAct + 5 lớp Harness</strong> là lựa chọn cân bằng tốt nhất cho tác vụ đặt vé máy bay có độ dài trung bình và nhiều biến động (đạt <strong>100%</strong> chính xác với chi phí chỉ <strong>4,980 tokens/kịch bản</strong>).</li>
+      <li><strong>Plan-then-Execute</strong> phù hợp khi môi trường ổn định và cần <em>con người duyệt kế hoạch/ước lượng chi phí trước khi chạy</em>, nhưng dễ gãy (<code>0%</code> phục hồi lỗi) khi chuyến bay hết ghế hoặc tool timeout đột xuất.</li>
+      <li><strong>Mẫu Lai (ReAct + Plan với <code>TodoListMiddleware</code>)</strong> đạt <strong>100%</strong> độ chính xác và khả năng tự re-plan minh bạch trên tác vụ dài (S8), nhưng tiêu tốn <strong>~2.16×</strong> tổng token so với ReAct do vòng gọi <code>write_todos</code> và ngữ cảnh lớn hơn.</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>
