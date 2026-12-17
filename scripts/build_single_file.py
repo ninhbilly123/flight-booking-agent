@@ -62,6 +62,8 @@ def build_single_file() -> Path:
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     header = (
         '"""BTVN#3 Standalone Submission — Flight Booking Agent (LangChain 1.x + From Scratch).\n\n'
+        "Sinh viên thực hiện: Phạm An Ninh — MSSV: 23120314\n"
+        "Môn học: Agentic Engineering (SE373) — Khoa CNTT, ĐH KHTN ĐHQG-HCM\n\n"
         "Auto-generated from modular source in `src/flight_agent/` + `main.py`.\n"
         "Run offline demo: `uv run python submission/btvn3_flight_agent_submission.py --mock --pattern all`\n"
         '"""\n\n'

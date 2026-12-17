@@ -1,5 +1,6 @@
 # Flight Booking Agent — BTVN#3 (LangChain 1.x + Implement Từ Scratch)
 
+**Sinh viên thực hiện:** Phạm An Ninh — **MSSV:** `23120314`  
 Dự án **BTVN#3** môn *Agentic Engineering (SE373)* — Khoa CNTT, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM: xây dựng **Agent đặt vé máy bay** đầy đủ 5 lớp Harness, cài đặt cả 3 mẫu thiết kế (`ReAct`, `Plan-then-Execute`, `Mẫu Lai`) trên **LangChain 1.6** kết hợp vòng lặp **từ Scratch** đối chiếu, và đánh giá thực nghiệm trên 8 kịch bản (`S1..S8`).
 
 ---

@@ -1,5 +1,6 @@
 # Báo Cáo BTVN#3: Dựng Agent Đặt Vé Máy Bay Bằng LangChain 1.x (+ Implement Từ Scratch)
 
+**Sinh viên thực hiện:** Phạm An Ninh — **MSSV:** `23120314`  
 **Môn học:** Agentic Engineering · Kỹ thuật xây dựng hệ thống Agentic AI (SE373)  
 **Đơn vị:** Khoa Công nghệ Thông tin — Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM  
 **Model thực nghiệm:** `gpt-6-luna` (OpenAI-compatible endpoint, `temperature=0.0`)  

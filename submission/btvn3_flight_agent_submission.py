@@ -1,5 +1,8 @@
 """BTVN#3 Standalone Submission — Flight Booking Agent (LangChain 1.x + From Scratch).
 
+Sinh viên thực hiện: Phạm An Ninh — MSSV: 23120314
+Môn học: Agentic Engineering (SE373) — Khoa CNTT, ĐH KHTN ĐHQG-HCM
+
 Auto-generated from modular source in `src/flight_agent/` + `main.py`.
 Run offline demo: `uv run python submission/btvn3_flight_agent_submission.py --mock --pattern all`
 """

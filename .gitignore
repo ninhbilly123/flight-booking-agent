@@ -15,8 +15,9 @@ __pycache__/
 dist/
 build/
 
-# Local runtime caches
+# Local runtime caches & submission archives
 reports/results/cache/
+*.zip
 
 # OS & Editor
 .DS_Store

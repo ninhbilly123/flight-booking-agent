@@ -230,6 +230,48 @@ def _svg_s8_token_curve_chart(records: list[dict]) -> str:
     return "\n".join(parts)
 
 
+def _render_handoff_html(handoff_md: str) -> str:
+    """Convert 3-part HandoffPackage markdown into a clean, overflow-safe HTML card."""
+    title = "BÀN GIAO CHO CON NGƯỜI (NEED_HUMAN)"
+    state_line = ""
+    attempts: list[str] = []
+    question = ""
+
+    for raw_line in handoff_md.splitlines():
+        line = raw_line.strip()
+        if line.startswith("### "):
+            title = line.removeprefix("### ").strip()
+        elif line.startswith("1. **Trạng thái"):
+            state_line = line.split(":**", 1)[-1].strip()
+        elif line.startswith("- "):
+            item = line[2:].strip()
+            # Skip duplicate semicolon-joined summary line if individual reasons are already listed
+            if ".; " in item and any(part.strip() in attempts for part in item.split(";")):
+                continue
+            attempts.append(item)
+        elif line.startswith("3. **Câu hỏi"):
+            question = line.split(":**", 1)[-1].strip()
+
+    def _fmt_inline(text: str) -> str:
+        parts = text.split("`")
+        out = []
+        for idx, chunk in enumerate(parts):
+            esc = html.escape(chunk)
+            out.append(f"<code>{esc}</code>" if idx % 2 == 1 else esc)
+        return "".join(out)
+
+    li_html = "".join(f"<li>{_fmt_inline(item)}</li>" for item in attempts)
+    return (
+        '<div class="handoff-box">'
+        f'<div class="h-title">{html.escape(title)}</div>'
+        f'<p><strong>1. Trạng thái &amp; Tác dụng phụ:</strong> {_fmt_inline(state_line)}</p>'
+        f'<p><strong>2. Những gì đã thử &amp; Lý do chưa xong:</strong></p>'
+        f"<ul>{li_html}</ul>"
+        f'<div class="h-q"><strong>3. Câu hỏi cần quyết định:</strong> {_fmt_inline(question)}</div>'
+        "</div>"
+    )
+
+
 def generate_html_report() -> Path:
     data = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
     model_name = data["model_name"]
@@ -237,7 +279,7 @@ def generate_html_report() -> Path:
     records = data["records"]
 
     rec_map = {(r["scenario_id"], r["pattern"]): r for r in records}
-    s4_handoff = html.escape(rec_map[("S4", "react")].get("handoff_markdown") or "")
+    s4_handoff_html = _render_handoff_html(rec_map[("S4", "react")].get("handoff_markdown") or "")
 
     # Build aggregate rows
     agg_rows_html = []
@@ -292,7 +334,7 @@ def generate_html_report() -> Path:
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Báo Cáo BTVN#3 — Flight Booking Agent (LangChain 1.x + Từ Scratch)</title>
+<title>Báo Cáo BTVN#3 — Phạm An Ninh (23120314) — Flight Booking Agent</title>
 <style>
   :root {{
     --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --muted: #475569;
@@ -332,17 +374,39 @@ def generate_html_report() -> Path:
   }}
   h2 {{ margin: 0 0 14px; font-size: 19px; color: #0f172a; border-bottom: 2px solid #eff6ff; padding-bottom: 8px; }}
   h3 {{ margin: 18px 0 8px; font-size: 15.5px; color: #1e293b; }}
+  .table-wrap {{ width: 100%; overflow-x: auto; }}
   table {{ width: 100%; border-collapse: collapse; font-size: 13px; margin: 12px 0; }}
   th, td {{ border: 1px solid var(--border); padding: 9px 10px; text-align: left; vertical-align: top; }}
   th {{ background: #f1f5f9; font-weight: 600; color: #1e293b; }}
   td.num, th.num {{ text-align: right; white-space: nowrap; }}
   code {{
     background: #f1f5f9; padding: 1px 5px; border-radius: 4px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    font-family: "DejaVu Sans Mono", "Liberation Mono", "Ubuntu Mono", "Noto Sans Mono", ui-monospace, monospace;
+    font-size: 12px; overflow-wrap: anywhere;
   }}
   pre {{
     background: #0f172a; color: #e2e8f0; padding: 14px 16px; border-radius: 8px;
-    overflow-x: auto; font-size: 12.2px; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-word; overflow-x: auto; max-width: 100%;
+    font-family: "DejaVu Sans Mono", "Liberation Mono", "Ubuntu Mono", "Noto Sans Mono", ui-monospace, monospace;
+    font-size: 12px; line-height: 1.55; margin: 0;
+  }}
+  .handoff-box {{
+    background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 8px;
+    font-size: 12.6px; line-height: 1.6; border-left: 4px solid #f59e0b;
+    overflow-wrap: anywhere;
+  }}
+  .handoff-box .h-title {{
+    font-weight: 700; color: #fbbf24; margin-bottom: 10px; font-size: 13px; letter-spacing: 0.02em;
+  }}
+  .handoff-box p {{ margin: 6px 0; }}
+  .handoff-box ul {{ margin: 4px 0 8px 18px; padding: 0; }}
+  .handoff-box li {{ margin: 3px 0; }}
+  .handoff-box code {{
+    background: rgba(255,255,255,0.12); color: #93c5fd; padding: 1px 5px;
+  }}
+  .handoff-box .h-q {{
+    margin-top: 10px; padding: 8px 10px; background: rgba(245,158,11,0.14);
+    border-radius: 6px; color: #fef3c7;
   }}
   .badge {{
     display: inline-block; padding: 2px 7px; border-radius: 999px;
@@ -354,12 +418,13 @@ def generate_html_report() -> Path:
   .sub {{ font-size: 11.5px; color: var(--muted); }}
   .chart-wrap {{ margin: 14px 0 6px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }}
   .chart-svg {{ width: 100%; height: auto; display: block; }}
-  .two-col {{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }}
+  .two-col {{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }}
+  .two-col > div {{ min-width: 0; }}
   .callout {{
     background: #eff6ff; border-left: 4px solid var(--accent); padding: 12px 16px;
     border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 13.5px;
   }}
-  @media (max-width: 820px) {{
+  @media (max-width: 860px) {{
     .kpi-grid, .two-col {{ grid-template-columns: 1fr; }}
   }}
   @media print {{
@@ -372,6 +437,7 @@ def generate_html_report() -> Path:
 <div class="container">
   <header>
     <h1>Báo Cáo BTVN#3: Agent Đặt Vé Máy Bay (LangChain 1.x + Từ Scratch)</h1>
+    <p><strong>Sinh viên thực hiện:</strong> Phạm An Ninh &nbsp;·&nbsp; <strong>MSSV:</strong> 23120314</p>
     <p>Môn học: Agentic Engineering (SE373) — Khoa CNTT, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM</p>
     <div class="meta-pills">
       <span class="pill">Model: {html.escape(model_name)}</span>
@@ -457,6 +523,7 @@ def generate_html_report() -> Path:
 
   <section>
     <h2>2. Kết Quả Đánh Giá Thực Nghiệm 3 Mẫu Thiết Kế (Yêu cầu 3)</h2>
+    <div class="table-wrap">
     <table>
       <thead>
         <tr>
@@ -477,6 +544,7 @@ def generate_html_report() -> Path:
         {''.join(agg_rows_html)}
       </tbody>
     </table>
+    </div>
 
     <h3>Biểu đồ 1: Tỷ lệ chính xác, hoàn thành mục tiêu, tuân thủ ràng buộc và phục hồi lỗi</h3>
     <div class="chart-wrap">{chart_acc}</div>
@@ -490,6 +558,7 @@ def generate_html_report() -> Path:
 
   <section>
     <h2>3. Ma Trận Chi Tiết 8 Kịch Bản (S1..S8) &amp; Trace Thực Tế</h2>
+    <div class="table-wrap">
     <table>
       <thead>
         <tr>
@@ -504,6 +573,7 @@ def generate_html_report() -> Path:
         {''.join(matrix_rows_html)}
       </tbody>
     </table>
+    </div>
 
     <div class="two-col">
       <div>
@@ -525,7 +595,7 @@ def generate_html_report() -> Path:
       </div>
       <div>
         <h3>Gói Bàn Giao 30 Giây thực tế ở S4 (Kết E — NEED_HUMAN)</h3>
-        <pre>{s4_handoff}</pre>
+        {s4_handoff_html}
       </div>
     </div>
   </section>
